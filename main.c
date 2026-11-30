@@ -83,6 +83,7 @@ void insert_sort_bench(int * massive, int size) {
     insert_sort_counted(copy, size, &swap_count, &compare_count);
     printf("Count of permutation: %llu\n", swap_count);
     printf("Count of compare: %llu\n", compare_count);
+    free(copy);
 }
 
 void quick_sort(int * massive, int low, int high) {
@@ -112,7 +113,6 @@ void quick_sort_counted(int * massive, int low, int high, unsigned long long * s
             i++;
         }
         while ((*compare_count)++, massive[j] > pivot) {
-            (*compare_count)++;
             j--;
         }
         if ((*compare_count)++, i <= j) {
@@ -138,17 +138,73 @@ void quick_sort_bench(int * massive, int low, int high) {
     quick_sort_counted(copy, low, high, &swap_count, &compare_count);
     printf("Count of permutation: %llu\n", swap_count);
     printf("Count of compare: %llu\n", compare_count);
+    free(copy);
+}
+
+int *file_open(char *filename, int *size) {
+    FILE *fp = fopen(filename, "r");
+    if (!fp) {
+        perror("Error opening file");
+        return NULL;
+    }
+
+    int count = 0;
+    int temp;
+    while (fscanf(fp, "%d", &temp) == 1) {
+        count++;
+    }
+
+    if (count == 0) {
+        printf("File is empty!\n");
+        fclose(fp);
+        return NULL;
+    }
+
+    int * arr = malloc(count * sizeof(int));
+    if (!arr) {
+        printf("Memory allocation failed!\n");
+        fclose(fp);
+        return NULL;
+    }
+    * size = count;
+    rewind(fp);
+
+    for (size_t i = 0; i < count; i++) {
+        fscanf(fp, "%d", &arr[i]);
+    }
+    fclose(fp);
+    return arr;
 }
 
 int main() {
+    int choice = 0;
+    printf("Choise work mode.\n1-Data from file.\n2-Random data.\n");
+    scanf("%d", &choice);
+    if (choice != 1 && choice != 2) {
+        printf("This option is not define!\n");
+        return 0;
+    }
+    int * arr = NULL;
     int size = 0;
-    printf("Enter the size of the array: ");
-    scanf("%d", &size);
-    int * arr = random_data(size);
+    if (choice == 1) {
+        char filename[100] = {0};
+        printf("Enter file name: ");
+        scanf("%s", filename);
+        arr = file_open(filename, &size);
+    }
+    else {
+        printf("Enter the size of the array: ");
+        scanf("%d", &size);
+        arr = random_data(size);
+    }
+    if (!arr) {
+        return 1;
+    }
     int * arr_copy = copy_data(arr, size);
     quick_sort_bench(arr, 0, size - 1);
     free(arr);
     arr = copy_data(arr_copy, size);
     insert_sort_bench(arr, size);
-
+    free(arr_copy);
+    free(arr);
 }
